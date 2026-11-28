@@ -69,6 +69,7 @@ export function formValues(v?: Vacancy): VacancyForm {
 export function validateForm(
   form: VacancyForm,
   maxBadges = 10,
+  importedContact?: string | null,
 ): { input: VacancyInput; errors: FieldErrors } {
   const errors: FieldErrors = {}
   const badges = [...new Set(form.badges.split(',').filter((key) => key && key !== 'students_ok'))]
@@ -92,7 +93,12 @@ export function validateForm(
     const field = key as keyof VacancyForm
     if (form[field].trim().length > limit) errors[field] = `Не больше ${limit} символов.`
   }
-  if (form.contact_info.trim() && !errors.contact_info && !normalizeContactList(form.contact_info))
+  if (
+    form.contact_info.trim() &&
+    form.contact_info !== importedContact &&
+    !errors.contact_info &&
+    !normalizeContactList(form.contact_info)
+  )
     errors.contact_info = `${CONTACT_HINT} До 3 контактов через запятую.`
   if (!form.title.trim()) errors.title = 'Укажите, кого вы ищете.'
   if (!form.category.trim()) errors.category = 'Выберите сферу из списка или «Другое».'

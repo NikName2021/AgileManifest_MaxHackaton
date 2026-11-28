@@ -32,6 +32,7 @@ export function ApplicationDialog({
   const { applications, mode } = useSession()
   const invalidate = useInvalidateResources()
   const [current, setCurrent] = useState(application)
+  const fromPortal = current.source === 'trudvsem'
   const [target, setTarget] = useState<ApplicationStatus>(application.status)
   const [busy, setBusy] = useState(false)
   const [needsRefresh, setNeedsRefresh] = useState(false)
@@ -81,9 +82,10 @@ export function ApplicationDialog({
     setNeedsRefresh(false)
     const message: StatusNotice = {
       tone: 'warning',
-      text: notificationExpected(target)
-        ? `Актуальный статус: «${applicationLabels[actual.status]}». Результат отправки уведомления неизвестен; при необходимости свяжитесь с кандидатом.`
-        : `Актуальный статус: «${applicationLabels[actual.status]}». Проверьте его перед дальнейшими действиями.`,
+      text:
+        actual.source !== 'trudvsem' && notificationExpected(target)
+          ? `Актуальный статус: «${applicationLabels[actual.status]}». Результат отправки уведомления неизвестен; при необходимости свяжитесь с кандидатом.`
+          : `Актуальный статус: «${applicationLabels[actual.status]}». Проверьте его перед дальнейшими действиями.`,
     }
     setNotice(message)
     onChanged(message)
@@ -170,10 +172,11 @@ export function ApplicationDialog({
             </Link>
           </strong>
           <p>{displayDate(current.createdAt)}</p>
+          {fromPortal && <p>Работа России</p>}
         </div>
         <Pill tone={current.status}>{applicationLabels[current.status]}</Pill>
       </div>
-      <CandidateContacts application={current} compact />
+      <CandidateContacts application={current} compact={!fromPortal} />
       {current.vacancy.status === 'closed' && (
         <p className="field-hint">
           Вакансия закрыта. История отклика сохранена; этап можно обновить.
@@ -223,27 +226,31 @@ export function ApplicationDialog({
           ))}
         </div>
         <p className="application-status-hint">
-          {current.status === 'invited'
-            ? 'Кандидат увидит ваш контакт и получит его в сообщении'
-            : 'Кандидат увидит новый этап'}
+          {fromPortal
+            ? 'Сообщите кандидату об этапе и договоритесь о смене по его контакту. Для откликов с портала уведомления и подтверждение выхода в MAX недоступны.'
+            : current.status === 'invited'
+              ? 'Кандидат увидит ваш контакт и получит его в сообщении'
+              : 'Кандидат увидит новый этап'}
         </p>
         {blocker.state === 'blocked' && (
           <p role="status">Дождитесь завершения запроса перед выходом.</p>
         )}
       </section>
-      <ShiftEditor
-        application={current}
-        disabled={busy || needsRefresh}
-        onBusy={(value) => {
-          lock.current = value
-          setBusy(value)
-        }}
-        onSaved={(actual, message) => {
-          setCurrent(actual)
-          setNotice(message)
-          onChanged(message)
-        }}
-      />
+      {!fromPortal && (
+        <ShiftEditor
+          application={current}
+          disabled={busy || needsRefresh}
+          onBusy={(value) => {
+            lock.current = value
+            setBusy(value)
+          }}
+          onSaved={(actual, message) => {
+            setCurrent(actual)
+            setNotice(message)
+            onChanged(message)
+          }}
+        />
+      )}
     </dialog>
   )
 }

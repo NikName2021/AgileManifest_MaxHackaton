@@ -112,9 +112,11 @@ export function Shell() {
         ? 'Копия вакансии'
         : pathname === '/vacancies/new'
           ? 'Новая вакансия'
-          : inVacancy
-            ? 'Вакансия'
-            : (titles[pathname] ?? 'Страница не найдена')
+          : pathname === '/vacancies/import'
+            ? 'Импорт вакансий'
+            : inVacancy
+              ? 'Вакансия'
+              : (titles[pathname] ?? 'Страница не найдена')
   useEffect(() => {
     document.title = `${title} · Сезон`
     main.current?.focus({ preventScroll: true })

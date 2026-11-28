@@ -90,6 +90,7 @@ export function parseApplication(body: unknown, vacancy?: Application['vacancy']
     vacancyId,
     candidateUserId: candidateId,
     status: value.status,
+    ...(value.source === undefined ? {} : { source: nullableString(value.source) }),
     contact: nullableString(value.contact),
     createdAt: date(value.createdAt),
     updatedAt: date(value.updatedAt),

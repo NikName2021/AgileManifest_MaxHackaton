@@ -13,6 +13,7 @@ import { useSession } from '../features/session/context'
 import { isApplicationStatus } from '../features/applications/api'
 import { candidateName, parsePositiveInteger } from '../features/applications/model'
 import { ApplicationDialog } from '../features/applications/ApplicationDialog'
+import { InboundEmailDialog } from '../features/trudvsem/InboundEmailDialog'
 import { StageFilters } from '../features/applications/StageFilters'
 import { loadHiringSummary, loadVacancyHiringSummary } from '../features/overview/loadSummary'
 import { useResource, useInvalidateResources } from '../shared/api/useResource'
@@ -21,7 +22,7 @@ import { RefreshStatus } from '../shared/ui/RefreshStatus'
 import { CandidateError, Loading, Pagination } from '../features/candidate/ui'
 
 export function ApplicationsPage() {
-  const { applications, vacancies, mode, loadApplicationExamples } = useSession()
+  const { applications, vacancies, mode, loadApplicationExamples, trudvsem } = useSession()
   const invalidate = useInvalidateResources()
   const [params, setParams] = useSearchParams()
   const raw = params.get('status'),
@@ -38,7 +39,7 @@ export function ApplicationsPage() {
     [applications, vacancyId, status, offset],
   )
   const resource = useResource(load, `employer:applications:${vacancyId}:${status}:${offset}`)
-  const options = useResource(vacancies.list, 'application-vacancies')
+  const options = useResource(vacancies.list, 'employer:vacancies')
   const loadCounts = useCallback(
     (signal: AbortSignal) =>
       vacancyId
@@ -50,6 +51,7 @@ export function ApplicationsPage() {
   const [selected, setSelected] = useState<Application | null>(null)
   const [notice, setNotice] = useState('')
   const [sharing, setSharing] = useState(false)
+  const [showEmail, setShowEmail] = useState(false)
   const [demoBusy, setDemoBusy] = useState(false)
   const { refresh: refreshRows } = resource,
     { refresh: refreshCounts } = counts,
@@ -102,6 +104,14 @@ export function ApplicationsPage() {
           <h1>Отклики</h1>
         </div>
       </div>
+      {trudvsem && (
+        <Button variant="secondary" className="portal-entry" onClick={() => setShowEmail(true)}>
+          Отклики с «Работы России»
+        </Button>
+      )}
+      {showEmail && trudvsem && (
+        <InboundEmailDialog api={trudvsem} onClose={() => setShowEmail(false)} />
+      )}
       {mode === 'preview' && loadApplicationExamples && (
         <Button
           variant="ghost"
@@ -179,6 +189,7 @@ export function ApplicationsPage() {
                   <span className="row-description">
                     <strong>{candidateName(item)}</strong>
                     <small>{item.vacancy.title}</small>
+                    {item.source === 'trudvsem' && <small>Работа России</small>}
                   </span>
                   <time dateTime={item.createdAt}>{displayDate(item.createdAt)}</time>
                   <Pill tone={item.status}>{applicationLabels[item.status]}</Pill>

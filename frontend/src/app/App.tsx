@@ -17,6 +17,7 @@ import { GuidePage } from '../pages/GuidePage'
 import { SettingsPage } from '../pages/SettingsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { VacanciesPage } from '../pages/VacanciesPage'
+import { TrudvsemImportPage } from '../pages/TrudvsemImportPage'
 import { VacancyFormPage } from '../pages/VacancyFormPage'
 import { VacancyPage } from '../pages/VacancyPage'
 import '../features/vacancies/vacancies.css'
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/vacancies" replace /> },
       { path: 'vacancies', element: <VacanciesPage /> },
       { path: 'vacancies/new', element: <VacancyFormPage /> },
+      { path: 'vacancies/import', element: <TrudvsemImportPage /> },
       { path: 'vacancies/:id', element: <VacancyPage /> },
       { path: 'vacancies/:id/edit', element: <VacancyFormPage /> },
       { path: 'vacancies/:id/copy', element: <VacancyFormPage copy /> },

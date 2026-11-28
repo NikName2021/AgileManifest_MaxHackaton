@@ -21,13 +21,17 @@ export class ApiError extends Error {
   }
 }
 
-export function authenticatedRequest(token: string, onUnauthorized: () => void) {
+export function authenticatedRequest(token: string, onUnauthorized: () => void, timeoutMs = 10000) {
   return async (url: string, options: RequestInit = {}): Promise<unknown> => {
     try {
-      return await requestJson(url, {
-        ...options,
-        headers: { ...options.headers, Authorization: `Bearer ${token}` },
-      })
+      return await requestJson(
+        url,
+        {
+          ...options,
+          headers: { ...options.headers, Authorization: `Bearer ${token}` },
+        },
+        timeoutMs,
+      )
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'unauthorized') onUnauthorized()
       throw error
@@ -35,8 +39,12 @@ export function authenticatedRequest(token: string, onUnauthorized: () => void) 
   }
 }
 
-export async function requestJson(url: string, options: RequestInit = {}): Promise<unknown> {
-  const timeout = AbortSignal.timeout(10000)
+export async function requestJson(
+  url: string,
+  options: RequestInit = {},
+  timeoutMs = 10000,
+): Promise<unknown> {
+  const timeout = AbortSignal.timeout(timeoutMs)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
   let response: Response
   try {

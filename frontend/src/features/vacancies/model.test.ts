@@ -58,6 +58,15 @@ describe('vacancy form validation', () => {
       description: null,
     })
   })
+  it('preserves a contact imported by the portal while validating manually entered replacements', () => {
+    const imported = 'hr@example.org'
+    const form = { ...formValues(), title: 'Бариста', category: 'Общепит', contact_info: imported }
+    expect(validateForm(form, 10, imported).errors).toEqual({})
+    expect(
+      validateForm({ ...form, contact_info: 'other@example.org' }, 10, imported).errors
+        .contact_info,
+    ).toBeTruthy()
+  })
   it('keeps zero and rejects inverted ranges and long contacts', () => {
     expect(
       validateForm({ ...formValues(), title: 'Повар', salary_min: '0' }).input.salary_min,

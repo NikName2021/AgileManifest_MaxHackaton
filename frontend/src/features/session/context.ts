@@ -8,8 +8,10 @@ import type { CandidateRepository } from '../candidate/api'
 import type { TeamRepository } from '../team/api'
 import type { SubscriptionRepository } from '../subscriptions/api'
 import type { PartnerRepository } from '../partners/api'
+import type { TrudvsemRepository } from '../trudvsem/api'
 
 export interface Session {
+  trudvsem?: TrudvsemRepository
   team?: TeamRepository
   subscriptions?: SubscriptionRepository
   partners?: PartnerRepository

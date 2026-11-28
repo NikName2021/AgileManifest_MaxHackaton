@@ -24,7 +24,7 @@ const filters = [
   { key: 'closed', label: 'Закрыта' },
 ]
 export function VacanciesPage() {
-  const { vacancies, applications } = useSession()
+  const { vacancies, applications, trudvsem } = useSession()
   const resource = useResource(vacancies.list, 'employer:vacancies')
   const [params, setParams] = useSearchParams()
   const [term, setTerm] = useState(params.get('q') ?? '')
@@ -121,6 +121,11 @@ export function VacanciesPage() {
           </Button>
         )}
       </div>
+      {trudvsem && (
+        <Button asChild variant="secondary" className="portal-entry">
+          <Link to="/vacancies/import">Импорт с «Работы России»</Link>
+        </Button>
+      )}
       {(rows.length > 5 || term) && (
         <div className="employer-search">
           <Input
@@ -198,6 +203,9 @@ export function VacanciesPage() {
                   </div>
                   <div className="row-metadata">
                     <VacancyStatusBadge status={v.status} />
+                    {v.externalSource === 'trudvsem' && (
+                      <span className="row-application-count">Работа России</span>
+                    )}
                     <span className="row-application-count">
                       {data?.total == null ? 'Отклики: —' : `${data.total} откл.`}
                       {fresh > 0 && (

@@ -18,7 +18,7 @@ export function TeamPage() {
   const [params] = useSearchParams()
   const load = useCallback((signal: AbortSignal) => team!.list(signal), [team])
   const people = useResource(load, 'team')
-  const jobs = useResource(vacancies.list, 'team-vacancies')
+  const jobs = useResource(vacancies.list, 'employer:vacancies')
   const [busy, setBusy] = useState(false),
     lock = useRef(false)
   const [error, setError] = useState<unknown>()

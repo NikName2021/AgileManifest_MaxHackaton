@@ -104,7 +104,11 @@ function VacancyEditor({ vacancy, source }: { vacancy?: Vacancy; source?: Vacanc
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (lock.current || uncertain) return
-    const checked = validateForm(values, badgeLimit)
+    const checked = validateForm(
+      values,
+      badgeLimit,
+      vacancy?.externalSource === 'trudvsem' ? vacancy.contactInfo : undefined,
+    )
     if (
       values.category.trim() &&
       (categories.result.state !== 'ready' ||

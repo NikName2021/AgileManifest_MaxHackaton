@@ -34,6 +34,20 @@ function setup(body: unknown, status = 200) {
   }
 }
 describe('applications API contract', () => {
+  it('preserves the portal source across employer lists and stage changes', async () => {
+    const external = { ...dto, source: 'trudvsem', contact: 'cv@example.org' }
+    expect(parseApplicationPage({ ...page, items: [external] }).items[0]).toMatchObject({
+      source: 'trudvsem',
+      contact: 'cv@example.org',
+    })
+    const { api } = setup({
+      ...external,
+      status: 'hired',
+      notified: false,
+      notification: 'no_chat',
+    })
+    expect((await api.updateStatus(3, 'hired')).application.source).toBe('trudvsem')
+  })
   it.each(['deferred', 'no_chat'])('preserves the %s notification reason', async (notification) => {
     const { api } = setup({ ...dto, status: 'contacted', notified: false, notification })
     expect(await api.updateStatus(3, 'contacted')).toMatchObject({ notification, notified: false })

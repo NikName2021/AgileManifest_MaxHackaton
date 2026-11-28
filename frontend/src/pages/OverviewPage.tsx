@@ -12,7 +12,7 @@ import { candidateName } from '../features/applications/model'
 
 export function OverviewPage() {
   const { vacancies, applications } = useSession()
-  const vacancyData = useResource(vacancies.list, 'overview-vacancies')
+  const vacancyData = useResource(vacancies.list, 'employer:vacancies')
   const loadCounts = useCallback(
     (signal: AbortSignal) => loadHiringSummary(applications, signal),
     [applications],
@@ -141,6 +141,7 @@ export function OverviewPage() {
                       <span>
                         <strong>{candidateName(item)}</strong>
                         <small>{item.vacancy.title}</small>
+                        {item.source === 'trudvsem' && <small>Работа России</small>}
                       </span>
                       <span className="attention-arrow">
                         <ArrowRight size={20} />

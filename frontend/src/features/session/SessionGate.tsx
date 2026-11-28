@@ -15,6 +15,7 @@ import { createCandidateRepository } from '../candidate/api'
 import { createTeamRepository } from '../team/api'
 import { createSubscriptionRepository } from '../subscriptions/api'
 import { createPartnerRepository } from '../partners/api'
+import { createTrudvsemRepository } from '../trudvsem/api'
 import { ResourceProvider } from '../../shared/api/ResourceProvider'
 import { hasMaxLaunch } from './launch'
 import { WelcomePage } from './WelcomePage'
@@ -113,6 +114,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
               expire,
             ),
             partners: createPartnerRepository(config.apiBaseUrl, credentials.token, expire),
+            trudvsem: createTrudvsemRepository(config.apiBaseUrl, credentials.token, expire),
             bridge,
             mode: 'max',
           },

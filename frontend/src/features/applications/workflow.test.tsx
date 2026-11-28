@@ -90,6 +90,39 @@ function chooseStatus(value: string) {
 
 afterEach(() => vi.useRealTimers())
 describe('employer applications workflow', () => {
+  it('keeps a portal applicant in the funnel without offering MAX notifications or shift confirmation', async () => {
+    const session = await seeded()
+    const page = await session.applications.list({ limit: 20, offset: 0 })
+    const external = {
+      ...page.items[0],
+      source: 'trudvsem',
+      status: 'invited' as const,
+      contact: 'candidate@example.org',
+    }
+    vi.spyOn(session.applications, 'list').mockResolvedValue({
+      ...page,
+      items: [external],
+      total: 1,
+    })
+    const update = vi.spyOn(session.applications, 'updateStatus').mockResolvedValue({
+      application: { ...external, status: 'hired' },
+      notified: false,
+      notification: 'no_chat',
+      unchanged: false,
+    })
+    start(session)
+    expect(await screen.findByText('Работа России')).toBeVisible()
+    const dialog = await openFirst()
+    expect(dialog.getByRole('link', { name: 'Написать письмо' })).toHaveAttribute(
+      'href',
+      'mailto:candidate@example.org',
+    )
+    expect(dialog.queryByRole('heading', { name: 'Выход на смену' })).toBeNull()
+    chooseStatus('hired')
+    expect(await dialog.findByText('Статус «Нанят» сохранён.')).toBeVisible()
+    expect(update).toHaveBeenCalledWith(external.id, 'hired')
+    expect(dialog.queryByText(/Попросите его нажать/)).toBeNull()
+  })
   it('keeps new as a filter but never offers it as a status change', async () => {
     const session = await seeded()
     start(session, '/applications?status=new')

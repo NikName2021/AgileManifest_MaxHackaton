@@ -1,10 +1,10 @@
 export interface ContactLink {
-  kind: 'phone' | 'email' | 'max'
+  kind: 'phone' | 'email' | 'max' | 'portal'
   href: string
   label: string
 }
 
-export function contactLink(raw: string): ContactLink | undefined {
+export function contactLink(raw: string, fromPortal = false): ContactLink | undefined {
   const value = raw.trim()
   // Only a whole, unambiguous contact becomes an action; free text remains copyable.
   if (/^\+?[\d ()-]+$/.test(value)) {
@@ -32,5 +32,7 @@ export function contactLink(raw: string): ContactLink | undefined {
     const url = new URL(value)
     if (url.pathname !== '/') return { kind: 'max', href: url.href, label: 'Открыть ссылку MAX' }
   }
+  if (fromPortal && /^https:\/\/(?:[a-z\d-]+\.)*trudvsem\.ru\/[^\s\\]*$/i.test(value))
+    return { kind: 'portal', href: value, label: 'Открыть на «Работе России»' }
   return undefined
 }

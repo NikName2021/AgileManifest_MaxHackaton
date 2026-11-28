@@ -8,6 +8,7 @@ export interface User {
   display_name: string
 }
 export interface Vacancy {
+  externalSource?: string | null
   badges?: VacancyBadge[]
   headcount?: number | null
   studentFriendly?: boolean
@@ -27,6 +28,7 @@ export interface Vacancy {
   createdAt: string
 }
 export interface Application extends Shift {
+  source?: string | null
   id: number
   vacancyId: number
   candidateUserId: number

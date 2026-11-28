@@ -75,6 +75,7 @@ export function parseVacancy(value: unknown): Vacancy {
     !salary(v.salaryMin) ||
     !salary(v.salaryMax) ||
     (v.studentFriendly !== undefined && typeof v.studentFriendly !== 'boolean') ||
+    (v.externalSource !== undefined && !nullableString(v.externalSource)) ||
     !nullableString(v.description) ||
     !nullableString(v.contactInfo) ||
     !nullableString(v.cardMessageId) ||
@@ -85,6 +86,7 @@ export function parseVacancy(value: unknown): Vacancy {
   return {
     ...(v.headcount !== undefined ? { headcount: v.headcount as number | null } : {}),
     id: v.id,
+    ...(v.externalSource !== undefined ? { externalSource: v.externalSource } : {}),
     title: v.title,
     regionCode: v.regionCode,
     category: v.category,

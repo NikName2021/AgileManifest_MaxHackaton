@@ -1,0 +1,56 @@
+.portal-import {
+  max-width: 850px;
+}
+.portal-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-stack.settings-panel > p {
+  margin: 0;
+}
+.portal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.portal-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-list > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.portal-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.portal-choice input {
+  flex: none;
+  accent-color: var(--accent);
+}
+.portal-choice small {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.portal-address {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  user-select: all;
+  font-weight: 600;
+}
+.portal-entry {
+  margin-bottom: 16px;
+}
+@media (max-width: 600px) {
+  .portal-entry,
+  .portal-actions > * {
+    width: 100%;
+  }
+}

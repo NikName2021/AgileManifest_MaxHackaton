@@ -6,7 +6,10 @@ export function candidateName(application: Application) {
   return application.candidate.displayName?.trim() || `Кандидат № ${application.candidateUserId}`
 }
 export function candidateContact(application: Application) {
-  return application.contact?.trim() || application.candidate.phone?.trim() || ''
+  const contact = application.contact?.trim()
+  if (application.source === 'trudvsem' && contact === 'Отклик на «Работе России»')
+    return application.candidate.phone?.trim() || ''
+  return contact || application.candidate.phone?.trim() || ''
 }
 export function notificationExpected(status: ApplicationStatus) {
   return status !== 'new'
@@ -22,6 +25,7 @@ export function statusNotice(result: StatusResult, demo: boolean): StatusNotice 
       text: 'Этот статус уже установлен. Повторное уведомление не отправлялось.',
     }
   const saved = `Статус «${applicationLabels[result.application.status]}» сохранён.${result.vacancyClosed ? ' Все места заняты — вакансия автоматически закрыта. Остальные кандидаты на этапах «Новый» и «На связи» завершили отбор.' : ''}`
+  if (result.application.source === 'trudvsem') return { tone: 'neutral', text: saved }
   if (demo) return { tone: 'success', text: `${saved} Это демо: сообщения в MAX не отправляются.` }
   if (result.notification === 'deferred')
     return {

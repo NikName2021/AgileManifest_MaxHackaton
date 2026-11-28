@@ -1,19 +1,35 @@
 import { useRef, useState } from 'react'
 import { Button } from '@maxhub/max-ui'
-import { Copy, Mail, MessageCircle, Phone } from 'lucide-react'
+import { Copy, ExternalLink, Mail, MessageCircle, Phone } from 'lucide-react'
 import type { Application } from '../../entities/hiring'
 import { useSession } from '../session/context'
 import { candidateContact } from './model'
 import { contactLink } from './contactActions'
 
-export function Contact({ value, profile = false }: { value: string; profile?: boolean }) {
+export function Contact({
+  value,
+  profile = false,
+  fromPortal = false,
+}: {
+  value: string
+  profile?: boolean
+  fromPortal?: boolean
+}) {
   const { bridge } = useSession()
   const [message, setMessage] = useState('')
   const [copying, setCopying] = useState(false)
   const copyLock = useRef(false)
-  const parsed = contactLink(value)
+  const parsed = contactLink(value, fromPortal)
   const link = profile && parsed?.kind !== 'phone' ? undefined : parsed
-  const Icon = link?.kind === 'phone' ? Phone : link?.kind === 'email' ? Mail : MessageCircle
+  const Icon =
+    link?.kind === 'phone'
+      ? Phone
+      : link?.kind === 'email'
+        ? Mail
+        : link?.kind === 'portal'
+          ? ExternalLink
+          : MessageCircle
+  const external = link?.kind === 'max' || link?.kind === 'portal'
   async function copy() {
     if (copyLock.current) return
     copyLock.current = true
@@ -49,8 +65,8 @@ export function Contact({ value, profile = false }: { value: string; profile?: b
             <a
               className={`candidate-contact-link${link.kind === 'phone' ? ' contact-phone' : ''}`}
               href={link.href}
-              target={link.kind === 'max' ? '_blank' : undefined}
-              rel={link.kind === 'max' ? 'noopener noreferrer' : undefined}
+              target={external ? '_blank' : undefined}
+              rel={external ? 'noopener noreferrer' : undefined}
               aria-label={profile ? 'Позвонить по телефону профиля' : link.label}
               onClick={(event) => {
                 if (
@@ -163,7 +179,7 @@ export function CandidateContacts({
     <section className="application-contact">
       <h3>Контакт кандидата</h3>
       {contact ? (
-        <Contact key={contact} value={contact} />
+        <Contact key={contact} value={contact} fromPortal={application.source === 'trudvsem'} />
       ) : (
         <p>Кандидат не оставил контакт для связи.</p>
       )}

@@ -5,7 +5,10 @@ import type { Vacancy } from '@prisma/client';
 import { onVacancyPublished } from './broadcast.js';
 import { employerTrust } from '../employers/trust.js';
 
-export type PublishErrorKind = 'not_found' | 'conflict' | 'no_chat';
+// delivery_failed — MAX подтверждённо отказал в доставке в личный чат по user_id (например, 404).
+export type PublishErrorKind = 'not_found' | 'conflict' | 'no_chat' | 'delivery_failed';
+
+export const DELIVERY_FAILED_MESSAGE = 'MAX не смог доставить карточку в личный чат';
 
 export class PublishError extends Error {
     kind: PublishErrorKind;
@@ -51,9 +54,12 @@ export async function publishVacancyCard(vacancy: Vacancy): Promise<void> {
     }
 
     const employer = await db.user.findUnique({ where: { id: vacancy.employerUserId } });
-    // Застывший чат вакансии приоритетнее: users.chatId может смениться на групповой.
-    const targetChatId = vacancy.employerChatId || employer?.dialogChatId || employer?.chatId;
-    if (!targetChatId) {
+    // Куда отправлять: чат, где создана вакансия (диалог бота, в том числе групповой), иначе — личный
+    // чат работодателя по его user_id в MAX (вакансии из мини-приложения и импортированные). Сохранённые
+    // chatId для этого ненадёжны: у пользователей мини-приложения он пустой или устаревший.
+    const userId = employer && /^\d+$/.test(employer.maxUserId) ? employer.maxUserId : null;
+    const fallbackChatId = employer?.dialogChatId || employer?.chatId;
+    if (!vacancy.employerChatId && !userId && !fallbackChatId) {
         throw new PublishError('no_chat', `cannot publish vacancy ${vacancy.id}: employer has no known chat with the bot yet`);
     }
 
@@ -66,14 +72,33 @@ export async function publishVacancyCard(vacancy: Vacancy): Promise<void> {
         buttons.push([{ type: 'link', text: 'Откликнуться из другого чата', url: applyUrl }]);
     }
 
-    const result = await maxApi.sendMessage(targetChatId, text, buttons);
+    let result;
+    let deliveredChatId: string | null;
+    if (vacancy.employerChatId) {
+        result = await maxApi.sendMessage(vacancy.employerChatId, text, buttons);
+        deliveredChatId = vacancy.employerChatId;
+    } else if (userId) {
+        try {
+            result = await maxApi.sendMessageToUser(userId, text, buttons);
+        } catch (err) {
+            if (isAmbiguousDeliveryError(err)) throw err;
+            console.error(`vacancy ${vacancy.id}: MAX rejected the card sent by user_id`, err);
+            throw new PublishError('delivery_failed', DELIVERY_FAILED_MESSAGE);
+        }
+        // Личный чат из ответа MAX — туда же пойдут уведомления об откликах по этой вакансии.
+        const recipient = result?.message?.recipient?.chat_id;
+        deliveredChatId = recipient !== undefined && recipient !== null ? String(recipient) : null;
+    } else {
+        result = await maxApi.sendMessage(fallbackChatId!, text, buttons);
+        deliveredChatId = fallbackChatId!;
+    }
 
     const cardMessageId = result?.message?.body?.mid; // TODO: сверить поле с реальным ответом MAX API
     await db.vacancy.update({
         where: { id: vacancy.id },
         data: {
             ...(cardMessageId ? { cardMessageId } : {}),
-            ...(vacancy.employerChatId ? {} : { employerChatId: targetChatId }),
+            ...(vacancy.employerChatId || !deliveredChatId ? {} : { employerChatId: deliveredChatId }),
         },
     });
 }

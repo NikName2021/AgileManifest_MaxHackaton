@@ -73,7 +73,17 @@ export interface InlineButton {
 }
 
 export interface SendMessageResult {
-  message?: { body?: { mid?: string } };
+  // recipient.chat_id — чат, куда MAX доставил сообщение (при отправке по user_id — личный чат).
+  message?: { body?: { mid?: string }; recipient?: { chat_id?: number | string } };
+}
+
+// Тело сообщения: markdown-текст и, если есть, inline-клавиатура.
+function messageBody(text: string, buttons?: InlineButton[][]): string {
+  return JSON.stringify({
+    text,
+    format: 'markdown',
+    ...(buttons ? { attachments: [{ type: 'inline_keyboard', payload: { buttons } }] } : {}),
+  });
 }
 
 export const maxApi = {
@@ -85,38 +95,14 @@ export const maxApi = {
   // chat_id передаётся query-параметром, а не в теле.
   sendMessage: async (chatId: string, text: string, buttons?: InlineButton[][]) => {
     await throttlePerChat(chatId);
-    return maxRequest<SendMessageResult>(
-      '/messages',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          text,
-          format: 'markdown',
-          ...(buttons
-            ? {
-                attachments: [
-                  {
-                    type: 'inline_keyboard',
-                    payload: { buttons },
-                  },
-                ],
-              }
-            : {}),
-        }),
-      },
-      { chat_id: chatId },
-    );
+    return maxRequest<SendMessageResult>('/messages', { method: 'POST', body: messageBody(text, buttons) }, { chat_id: chatId });
   },
 
-  // Сообщение пользователю по его user_id — когда личного чата с ботом в базе нет (человек открыл
-  // только мини-приложение). Доставит ли MAX такое сообщение без нажатия «Начать», зависит от MAX.
-  sendMessageToUser: async (userId: string, text: string) => {
+  // Сообщение пользователю по его user_id из MAX (dev.max.ru/docs-api/methods/POST/messages) — когда
+  // личного чата с ботом в базе нет (человек открыл только мини-приложение). Кнопки — как в sendMessage.
+  sendMessageToUser: async (userId: string, text: string, buttons?: InlineButton[][]) => {
     await throttlePerChat(`user:${userId}`);
-    return maxRequest<SendMessageResult>(
-      '/messages',
-      { method: 'POST', body: JSON.stringify({ text, format: 'markdown' }) },
-      { user_id: userId },
-    );
+    return maxRequest<SendMessageResult>('/messages', { method: 'POST', body: messageBody(text, buttons) }, { user_id: userId });
   },
 
   // Без подтверждения нажатия кнопка у пользователя «крутится» до таймаута.

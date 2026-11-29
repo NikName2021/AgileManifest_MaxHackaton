@@ -45,11 +45,7 @@
   user-select: all;
   font-weight: 600;
 }
-.portal-entry {
-  margin-bottom: 16px;
-}
 @media (max-width: 600px) {
-  .portal-entry,
   .portal-actions > * {
     width: 100%;
   }

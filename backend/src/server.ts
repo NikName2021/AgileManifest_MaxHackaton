@@ -275,6 +275,10 @@ app.post('/api/vacancies/:id/publish', { preHandler: requireAuth }, async (reque
       if (err.kind === 'no_chat') {
         return sendError(reply, 409, 'employer_chat_missing', err.message);
       }
+      if (err.kind === 'delivery_failed') {
+        // MAX отказал (например, 404): вакансия осталась черновиком, причину показываем как есть.
+        return sendError(reply, 502, 'card_delivery_failed', err.message);
+      }
       return sendError(reply, 409, 'conflict', err.message);
     }
     if ((err as any)?.name === 'TimeoutError') {

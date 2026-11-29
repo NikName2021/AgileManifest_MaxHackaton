@@ -14,6 +14,8 @@ export type ErrorCode =
   | 'employer_chat_missing'
   // Таймаут MAX при публикации: вакансия остаётся published, повторный publish не создаст дубль.
   | 'card_delivery_unknown'
+  // MAX подтверждённо не доставил карточку в личный чат работодателя; вакансия осталась черновиком.
+  | 'card_delivery_failed'
   | 'self_application_forbidden'
   // Вакансия — черновик или закрыта.
   | 'vacancy_unavailable'

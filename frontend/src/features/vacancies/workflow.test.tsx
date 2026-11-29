@@ -88,13 +88,11 @@ async function seed(session: Session) {
 describe('employer vacancy workflow', () => {
   it('rejects free-text categories and displays a server category error under the field', async () => {
     const session = createPreviewSession()
-    const create = vi
-      .spyOn(session.vacancies, 'create')
-      .mockRejectedValueOnce(
-        new ApiError('server', 400, 'validation_error', ['category'], {
-          category: ['unknown category'],
-        }),
-      )
+    const create = vi.spyOn(session.vacancies, 'create').mockRejectedValueOnce(
+      new ApiError('server', 400, 'validation_error', ['category'], {
+        category: ['unknown category'],
+      }),
+    )
     start(session, '/vacancies/new')
     type('Название вакансии', 'Повар')
     await selectCategory()
@@ -254,14 +252,12 @@ describe('employer vacancy workflow', () => {
         }),
       )
       await screen.findByText(
-        state === 'confirmed'
-          ? /Повторная отправка не понадобилась/
-          : /Повторная отправка отменена/,
+        state === 'confirmed' ? /Повторная отправка не понадобилась/ : /Данные вакансии обновлены/,
       )
       expect(publish).not.toHaveBeenCalled()
     },
   )
-  it('locks resend after a failed state check and restores it only after a successful read and renewed chat check', async () => {
+  it('reads the latest state on an explicit resend after a failed read', async () => {
     const session = createPreviewSession()
     session.mode = 'max'
     const row = { ...(await seed(session)), status: 'published' as const, cardMessageId: null }
@@ -270,7 +266,7 @@ describe('employer vacancy workflow', () => {
       .spyOn(session.vacancies, 'get')
       .mockResolvedValueOnce(row)
       .mockRejectedValueOnce(new ApiError('network'))
-      .mockResolvedValue(row)
+      .mockResolvedValue({ ...row, cardMessageId: 'already-delivered' })
     const publish = vi.spyOn(session.vacancies, 'publish')
     start(session, `/vacancies/${row.id}`)
     fireEvent.click(await screen.findByRole('checkbox', { name: /Я проверил чат/ }))
@@ -279,14 +275,17 @@ describe('employer vacancy workflow', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Отправить повторно' }),
     )
     await screen.findByRole('alert')
-    expect(screen.getByRole('checkbox')).toBeDisabled()
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Повторить отправку' })).toBeDisabled()
     expect(publish).not.toHaveBeenCalled()
     expect(get).toHaveBeenCalledTimes(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Проверить состояние' }))
-    await waitFor(() => expect(screen.getByRole('checkbox')).toBeEnabled())
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
-    expect(screen.getByRole('button', { name: 'Повторить отправку' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Проверить состояние' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Я проверил чат/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить отправку' }))
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Отправить повторно' }),
+    )
+    await screen.findByText(/Повторная отправка не понадобилась/)
     expect(publish).not.toHaveBeenCalled()
   })
   it('reconciles a lost publish response without automatically retrying delivery', async () => {
@@ -310,9 +309,37 @@ describe('employer vacancy workflow', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Она могла прийти в чат')
     expect(publish).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Повторить отправку' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Проверить состояние' }))
-    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Проверить состояние' })).not.toBeInTheDocument()
+  })
+  it('keeps a rejected draft editable and publishes it on retry without a manual status check', async () => {
+    const session = createPreviewSession()
+    session.mode = 'max'
+    const row = { ...(await seed(session)), externalSource: 'trudvsem' }
+    vi.spyOn(session.vacancies, 'get').mockResolvedValue(row)
+    const publish = vi
+      .spyOn(session.vacancies, 'publish')
+      .mockRejectedValueOnce(new ApiError('server', 502, 'upstream_error'))
+      .mockResolvedValue({ ...row, status: 'published', cardMessageId: 'delivered' })
+    start(session, `/vacancies/${row.id}`)
+    async function confirmPublish() {
+      fireEvent.click(await screen.findByRole('button', { name: 'Опубликовать' }))
+      fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', {
+          name: 'Подтвердить публикацию',
+        }),
+      )
+    }
+    await confirmPublish()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось отправить карточку')
+    expect(screen.getByText('Черновик', { selector: '.vacancy-status' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Редактировать' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Открыть бота в MAX' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Проверить состояние' })).not.toBeInTheDocument()
     expect(publish).toHaveBeenCalledOnce()
+    await confirmPublish()
+    await screen.findByText('Опубликована', { selector: '.vacancy-status' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(publish).toHaveBeenCalledTimes(2)
   })
   it.each(['draft', 'published', 'closed'] as const)(
     'copies a %s vacancy only after saving, without touching its identity, status or applications',

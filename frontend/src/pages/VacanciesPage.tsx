@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@maxhub/max-ui'
-import { ArrowRight, Copy, Pencil, Plus, Search } from 'lucide-react'
+import { ArrowRight, Copy, Download, Pencil, Plus, Search } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Input } from '../shared/ui/Input'
 import { Toast } from '../shared/ui/Toast'
@@ -112,20 +112,25 @@ export function VacanciesPage() {
           <div className="eyebrow">КАБИНЕТ РАБОТОДАТЕЛЯ</div>
           <h1>Мои вакансии</h1>
         </div>
-        {rows.length > 0 && (
+        <div className="vacancy-list-actions">
           <Button asChild className="primary-button">
-            <Link to="/vacancies/new">
-              <Plus size={18} />
+            <Link to="/vacancies/new" aria-label="Создать вакансию">
+              <Plus size={18} aria-hidden="true" />
               Создать
             </Link>
           </Button>
-        )}
+          {trudvsem && (
+            <Button asChild variant="secondary" className="vacancy-import-button">
+              <Link to="/vacancies/import" aria-label="Импорт с «Работы России»">
+                <Download size={18} aria-hidden="true" />
+                <span>
+                  Импорт<span className="vacancy-import-source"> с «Работы России»</span>
+                </span>
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
-      {trudvsem && (
-        <Button asChild variant="secondary" className="portal-entry">
-          <Link to="/vacancies/import">Импорт с «Работы России»</Link>
-        </Button>
-      )}
       {(rows.length > 5 || term) && (
         <div className="employer-search">
           <Input
@@ -255,7 +260,7 @@ export function VacanciesPage() {
                 ? 'Измените запрос или выберите другой статус.'
                 : 'Сначала сохраним черновик — опубликуете, когда будете готовы.'}
             </p>
-            {rows.length ? (
+            {rows.length > 0 && (
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -264,13 +269,6 @@ export function VacanciesPage() {
                 }}
               >
                 Сбросить фильтры
-              </Button>
-            ) : (
-              <Button asChild className="primary-button">
-                <Link to="/vacancies/new">
-                  <Plus size={18} />
-                  Создать вакансию
-                </Link>
               </Button>
             )}
           </section>

@@ -247,7 +247,9 @@ paths:
     post:
       summary: >
         Опубликовать вакансию (draft -> published): атомарный переход, сгенерировать и
-        отправить карточку с кнопкой «Откликнуться» в MAX. При сбое отправки статус
+        отправить карточку с кнопкой «Откликнуться» в MAX. Вакансия, созданная в чате с ботом,
+        уходит в этот чат; созданная в мини-приложении или импортированная — в личный чат
+        работодателя по его user_id в MAX (POST /messages?user_id=…). При сбое отправки статус
         откатывается обратно в draft.
       operationId: publishVacancy
       parameters:
@@ -294,6 +296,9 @@ paths:
             — истёк таймаут ответа MAX, неизвестно, ушла ли карточка; вакансия ОСТАЁТСЯ published
             без cardMessageId (не откатывается специально, чтобы избежать дубля карточки) —
             повторный вызов publish безопасен и либо подтвердит доставку, либо повторит отправку.
+            code=card_delivery_failed — MAX отказал в доставке в личный чат по user_id (например,
+            404); вакансия осталась черновиком, message — «MAX не смог доставить карточку в личный
+            чат».
           content:
             application/json:
               schema:
@@ -1924,6 +1929,7 @@ components:
                 - internal_error
                 - employer_chat_missing
                 - card_delivery_unknown
+                - card_delivery_failed
                 - self_application_forbidden
                 - vacancy_unavailable
                 - already_applied

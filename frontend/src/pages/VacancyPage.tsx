@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useBeforeUnload, useBlocker, useParams, useLocation } from 'react-router-dom'
 import { Button } from '@maxhub/max-ui'
-import { ArrowUpRight, CheckCircle2, Copy, Pencil, Send } from 'lucide-react'
+import { CheckCircle2, Copy, Pencil, Send } from 'lucide-react'
 import { useSession } from '../features/session/context'
 import { SalaryBenchmark } from '../features/benchmark/SalaryBenchmark'
 import { VacancyPoster } from '../features/poster/VacancyPoster'
@@ -17,7 +17,6 @@ import {
   VacancyStatusBadge,
 } from '../features/vacancies/VacancyUi'
 import { useResource, useInvalidateResources } from '../shared/api/useResource'
-import { config } from '../shared/config'
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -37,7 +36,6 @@ function VacancyDetails({ id }: { id: number }) {
   const [confirm, setConfirm] = useState<'publish' | 'resend' | 'close' | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<unknown>()
-  const [needsRefresh, setNeedsRefresh] = useState(false)
   const [checkedChat, setCheckedChat] = useState(false)
   const location = useLocation()
   const [notice, setNotice] = useState(location.state?.saved ? 'Сохранено' : '')
@@ -71,31 +69,8 @@ function VacancyDetails({ id }: { id: number }) {
     }
   }, [])
 
-  async function refresh() {
-    if (lock.current) return
-    lock.current = true
-    setBusy(true)
-    setCheckedChat(false)
-    setNotice('')
-    setFailure(undefined)
-    try {
-      const current = await vacancies.get(id)
-      if (mounted.current) {
-        replace(current)
-        setNeedsRefresh(false)
-      }
-    } catch (error) {
-      if (mounted.current) {
-        setFailure(error)
-        setNeedsRefresh(true)
-      }
-    } finally {
-      lock.current = false
-      if (mounted.current) setBusy(false)
-    }
-  }
   async function mutate(action: 'publish' | 'resend' | 'close') {
-    if (lock.current || needsRefresh || (action === 'resend' && !checkedChat)) return
+    if (lock.current || result.state !== 'ready' || (action === 'resend' && !checkedChat)) return
     lock.current = true
     setBusy(true)
     setCheckedChat(false)
@@ -103,20 +78,22 @@ function VacancyDetails({ id }: { id: number }) {
     setFailure(undefined)
     let attemptedWrite = false
     try {
-      if (action === 'resend') {
+      if (action === 'resend' || failure) {
         const current = await vacancies.get(id)
         if (!mounted.current) return
         replace(current)
+        const expectedStatus =
+          action === 'publish' ? 'draft' : action === 'resend' ? 'published' : result.data.status
         if (
-          current.status !== 'published' ||
-          current.cardMessageId ||
-          cardTextLength(current) > 4000
+          current.status !== expectedStatus ||
+          (action === 'resend' && current.cardMessageId) ||
+          (action !== 'close' && cardTextLength(current) > 4000)
         ) {
           setConfirm(null)
           setNotice(
-            current.cardMessageId && current.status === 'published'
+            action !== 'close' && current.cardMessageId && current.status === 'published'
               ? 'Отправка карточки уже подтверждена. Повторная отправка не понадобилась.'
-              : 'Состояние вакансии изменилось или карточка слишком длинная. Повторная отправка отменена; проверьте актуальные данные.',
+              : 'Данные вакансии обновлены.',
           )
           return
         }
@@ -131,7 +108,7 @@ function VacancyDetails({ id }: { id: number }) {
             ? 'Вакансия закрыта'
             : mode === 'preview'
               ? 'Демо-публикация сохранена'
-              : 'Карточка отправлена в MAX',
+              : 'Вакансия опубликована',
         )
         setConfirm(null)
       }
@@ -139,21 +116,20 @@ function VacancyDetails({ id }: { id: number }) {
       if (!mounted.current) return
       setConfirm(null)
       setFailure(error)
-      setNeedsRefresh(true)
       // In particular, 409 and lost responses require reconciliation before another POST.
       if (!attemptedWrite) return
+      invalidate()
       try {
         const current = await vacancies.get(id)
         if (mounted.current) {
           replace(current)
-          setNeedsRefresh(false)
           if (action !== 'close' && current.status === 'published' && current.cardMessageId) {
             setFailure(undefined)
             setNotice('Проверка подтвердила отправку карточки. Повторная отправка не требуется.')
           }
         }
       } catch {
-        /* Keep actions locked until a successful explicit refresh. */
+        // The next attempt reads the vacancy again before sending a write.
       }
     } finally {
       lock.current = false
@@ -239,7 +215,7 @@ function VacancyDetails({ id }: { id: number }) {
               )}
               <Button
                 className="primary-button"
-                disabled={busy || needsRefresh || tooLong}
+                disabled={busy || tooLong}
                 onClick={() => setConfirm('publish')}
               >
                 <Send size={17} />
@@ -262,21 +238,18 @@ function VacancyDetails({ id }: { id: number }) {
                     Сначала проверьте чат с ботом. Если карточка уже там, повторно отправлять её не
                     нужно.
                   </p>
-                  <Button variant="secondary" disabled={busy} onClick={() => void refresh()}>
-                    {busy ? 'Проверяем…' : 'Проверить состояние'}
-                  </Button>
                   <label className="publication-check">
                     <input
                       type="checkbox"
                       checked={checkedChat}
-                      disabled={busy || needsRefresh}
+                      disabled={busy}
                       onChange={(event) => setCheckedChat(event.target.checked)}
                     />
                     <span>Я проверил чат с ботом — карточки нет</span>
                   </label>
                   <Button
                     variant="secondary"
-                    disabled={busy || needsRefresh || !checkedChat || tooLong}
+                    disabled={busy || !checkedChat || tooLong}
                     onClick={() => setConfirm('resend')}
                   >
                     Повторить отправку
@@ -308,7 +281,7 @@ function VacancyDetails({ id }: { id: number }) {
               </Button>
             </>
           )}
-          {busy || needsRefresh ? (
+          {busy ? (
             <Button variant="secondary" disabled>
               Создать копию
             </Button>
@@ -320,39 +293,16 @@ function VacancyDetails({ id }: { id: number }) {
               </Link>
             </Button>
           )}
-          {config.botUrl && mode === 'max' && (
-            <a
-              className="text-action"
-              href={config.botUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Открыть бота в MAX
-              <ArrowUpRight size={16} />
-            </a>
-          )}
           {vacancy.status !== 'closed' && (
             <Button
               variant="secondary"
               type="button"
-              disabled={busy || needsRefresh}
+              disabled={busy}
               onClick={() => setConfirm('close')}
             >
               Закрыть вакансию
             </Button>
           )}
-          {needsRefresh && (
-            <p role="status">
-              Перед следующим действием обновите данные: результат предыдущего запроса пока
-              неизвестен.
-            </p>
-          )}
-          {(Boolean(failure) || needsRefresh) &&
-            !(vacancy.status === 'published' && !vacancy.cardMessageId) && (
-              <Button variant="secondary" disabled={busy} onClick={() => void refresh()}>
-                {busy ? 'Проверяем…' : 'Проверить состояние'}
-              </Button>
-            )}
           {blocker.state === 'blocked' && (
             <p role="status">Дождитесь завершения запроса перед выходом.</p>
           )}

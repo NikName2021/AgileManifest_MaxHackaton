@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '@maxhub/max-ui'
-import { ArrowRight, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
+import { RefreshCw, ShieldCheck, WifiOff } from 'lucide-react'
 import { config } from '../../shared/config'
 import { ApiError } from '../../shared/api/client'
 import { loadBridge } from '../../shared/max/bridge'
@@ -178,13 +178,6 @@ export function SessionGate({ children }: { children: ReactNode }) {
         <p role="status">{message[1]}</p>
         {!isLoading && (
           <div className="entry-actions">
-            {config.botUrl && (
-              <Button asChild className="primary-button">
-                <a href={config.botUrl}>
-                  Открыть бота в MAX <ArrowRight size={18} />
-                </a>
-              </Button>
-            )}
             <Button
               variant="secondary"
               onClick={() => {

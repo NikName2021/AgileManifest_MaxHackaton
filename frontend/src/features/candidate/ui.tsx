@@ -1,7 +1,6 @@
 import { fieldError } from '../../shared/api/fieldError'
 import { Button, Spinner } from '@maxhub/max-ui'
 import { ApiError } from '../../shared/api/client'
-import { config } from '../../shared/config'
 import { formatSalary } from '../vacancies/model'
 import type { PublicVacancy } from './api'
 import { EmployerBadge } from '../trust/EmployerTrust'
@@ -94,11 +93,6 @@ export function BotChatNote() {
         Чтобы получать сообщения о статусе отклика, откройте личный чат с ботом и нажмите «Начать»,
         если эта кнопка доступна. Статус также можно посмотреть в «Моих откликах».
       </p>
-      {config.botUrl && (
-        <a className="text-link" href={config.botUrl} target="_blank" rel="noopener noreferrer">
-          Открыть бота в MAX
-        </a>
-      )}
     </div>
   )
 }

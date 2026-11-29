@@ -40,15 +40,41 @@ html:has(dialog[open]) {
   height: auto;
   padding: 12px 20px;
 }
-.max-root :is(.primary-button, .badge-choice) > [class*='Button__content'] {
+.max-root :is(.primary-button, .badge-choice, .vacancy-import-button) > [class*='Button__content'] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-.max-root :is(.primary-button, .badge-choice) > [class*='Button__content'] > svg {
+.max-root
+  :is(.primary-button, .badge-choice, .vacancy-import-button)
+  > [class*='Button__content']
+  > svg {
   display: block;
   flex-shrink: 0;
+}
+.vacancy-list-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.max-root .vacancy-list-actions .vacancy-import-button {
+  min-height: 52px;
+  padding-inline: 16px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: transparent;
+}
+.max-root .vacancy-list-actions .vacancy-import-button:hover {
+  background: var(--surface);
+}
+.vacancy-import-button svg {
+  color: var(--accent-text);
+}
+@media (max-width: 720px) {
+  .vacancy-import-source {
+    display: none;
+  }
 }
 .max-root .icon-button {
   display: inline-flex;
@@ -779,8 +805,15 @@ html:has(dialog[open]) {
   .app-shell .vacancies-list-heading {
     padding-right: 0;
   }
-  .vacancies-list-heading > div {
+  .vacancies-list-heading > :first-child {
     padding-right: 40px;
+  }
+  .vacancy-list-actions {
+    width: 100%;
+  }
+  .vacancy-list-actions .primary-button {
+    flex: 1;
+    width: auto;
   }
   .page-heading h1 {
     font-size: 26px;
